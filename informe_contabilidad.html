@@ -119,10 +119,10 @@
         .badge-verde { color: #166534; background-color: #DCFCE7; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; }
 
         .chart-container { position: relative; height: 320px; width: 100%; }
-        .grid-productividad { display: grid; grid-template-columns: 35% 1fr; gap: 20px; }
+        .grid-productividad { display: grid; grid-template-columns: 30% minmax(0, 1fr); gap: 20px; }
 
         @media (max-width: 992px) {
-            .grid-productividad { grid-template-columns: 1fr; }
+            .grid-productividad { grid-template-columns: minmax(0, 1fr); }
         }
 
         @media (max-width: 768px) {
@@ -162,6 +162,10 @@
                 <input type="text" id="filtro-texto" class="input-text-search" placeholder="Buscar cualquier caracter...">
             </div>
             <div class="input-group">
+                <label>Año</label>
+                <select id="filtro-anio" multiple></select>
+            </div>
+            <div class="input-group">
                 <label>Mes</label>
                 <select id="filtro-mes" multiple></select>
             </div>
@@ -172,6 +176,10 @@
             <div class="input-group">
                 <label>Responsable</label>
                 <select id="filtro-responsable" multiple></select>
+            </div>
+            <div class="input-group">
+                <label>Concepto (Solo Errores y Ajustes)</label>
+                <select id="filtro-concepto" multiple></select>
             </div>
             <button class="btn-limpiar" onclick="resetFilters()">Limpiar</button>
         </div>
@@ -217,6 +225,7 @@
                             <thead>
                                 <tr>
                                     <th>Mes</th>
+                                    <th>Año</th>
                                     <th>Corte</th>
                                     <th>Responsable Causación</th>
                                     <th>Total Facturas</th>
@@ -245,16 +254,17 @@
                     </div>
                 </div>
                 <div class="panel">
-                    <h3 style="font-family: 'Outfit'; margin-bottom: 15px; color: var(--color-texto);">Detalle de Rendimiento (Proyección a 30 días)</h3>
+                    <h3 style="font-family: 'Outfit'; margin-bottom: 15px; color: var(--color-texto);">Detalle de Rendimiento (Total Real + Días OFF × 30)</h3>
                     <div class="table-responsive" style="max-height: 320px;">
                         <table id="tabla-productividad" class="tabla-corta">
                             <thead>
                                 <tr>
                                     <th>Mes</th>
+                                    <th>Año</th>
                                     <th>Responsable</th>
                                     <th>Total Real</th>
                                     <th>Días Off</th>
-                                    <th>Proy. 30d</th>
+                                    <th>Total Proyectado</th>
                                     <th>Adicionales</th>
                                     <th>% Extra</th>
                                 </tr>
@@ -279,6 +289,7 @@
                         <thead>
                             <tr>
                                 <th>Mes</th>
+                                <th>Año</th>
                                 <th>Corte</th>
                                 <th>Área</th>
                                 <th>Responsable Causación</th>
@@ -304,19 +315,30 @@
                 <div class="kpi-card porcentaje"><div class="kpi-title">Motivo Más Frecuente</div><div class="kpi-value" id="kpi-err-motivo" style="font-size: 1.4rem;">-</div></div>
             </div>
 
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 20px;">
+            <div class="kpis-grid">
+                <div class="kpi-card total"><div class="kpi-title">Errores Directos</div><div class="kpi-value" id="kpi-err-directos">0</div></div>
+                <div class="kpi-card porcentaje"><div class="kpi-title">Errores Indirectos</div><div class="kpi-value" id="kpi-err-indirectos">0</div></div>
+                <div class="kpi-card errores-motivos"><div class="kpi-title">Sin Clasificar</div><div class="kpi-value" id="kpi-err-sinclasificar">0</div></div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px;">
                 
                 <div class="panel">
-                    <h3 style="font-family: 'Outfit'; margin-bottom: 15px; color: var(--color-texto);">Errores por Responsable y Calidad del Mes</h3>
+                    <h3 style="font-family: 'Outfit'; margin-bottom: 5px; color: var(--color-texto);">Errores por Responsable y Calidad del Mes</h3>
+                    <p style="font-size: 0.85rem; color: #64748B; margin-bottom: 15px;">El Concepto es informativo: no afecta el % Calidad, y su filtro no modifica esta tabla.</p>
                     <div class="table-responsive">
                         <table id="tabla-err-resp" class="tabla-corta">
                             <thead>
                                 <tr>
                                     <th>Responsable Causación</th>
                                     <th>Mes</th>
+                                    <th>Año</th>
                                     <th>Subsanables</th>
                                     <th>No Subsanables</th>
                                     <th>% Calidad</th>
+                                    <th>Directos</th>
+                                    <th>Indirectos</th>
+                                    <th>Sin Clasificar</th>
                                 </tr>
                             </thead>
                             <tbody id="tbody-err-resp"></tbody>
@@ -348,9 +370,11 @@
                             <tr>
                                 <th>Fecha Error</th>
                                 <th>Mes</th>
+                                <th>Año</th>
                                 <th>Responsable Causación</th>
                                 <th>Motivo</th>
                                 <th>Tipología</th>
+                                <th>Concepto</th>
                                 <th>Cantidad</th>
                             </tr>
                         </thead>
@@ -372,9 +396,13 @@
         let datosFiltradosActuales = []; 
         let datosErroresGlobales = [];
         let datosErroresFiltrados = [];
+        let datosErroresCalidad = []; // Igual que datosErroresFiltrados, pero sin el filtro de Concepto
         let diasCompensatoriosMap = {};
 
-        let mesChoices, corteChoices, respChoices;
+        // Facturas que se reconocen por cada día OFF, igual para todos los responsables
+        const FACTURAS_POR_DIA_OFF = 30;
+
+        let anioChoices, mesChoices, corteChoices, respChoices, conceptoChoices;
         let chartProductividadInstancia = null;
 
         function cambiarPestana(tabId, btnElement) {
@@ -389,6 +417,60 @@
             let parts = String(dateStr).split('/');
             if (parts.length === 3) return new Date(parts[2], parts[1] - 1, parts[0]);
             return new Date(dateStr);
+        }
+
+        // --- PERIODO: la columna MES puede venir como "DICIEMBRE 2026" o solo "DICIEMBRE" ---
+        const MESES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+        const SIN_ANIO = 'SIN AÑO';
+
+        function ordenMes(mes) {
+            let i = MESES.indexOf(mes);
+            return i === -1 ? 99 : i;
+        }
+
+        function compararPeriodo(a, b) {
+            return String(a.anio).localeCompare(String(b.anio)) || ordenMes(a.mes) - ordenMes(b.mes) || String(a.mes).localeCompare(String(b.mes));
+        }
+
+        // Devuelve { mes, anio }. Si el texto no trae año, lo toma de la primera fecha válida de la fila.
+        function obtenerPeriodo(valorMes, fechas = []) {
+            let texto = String(valorMes || '').toUpperCase().trim();
+            let mes = '', anio = '';
+
+            let comoFecha = texto.match(/^\d{1,2}\/(\d{1,2})\/(\d{4})$/); // por si Google Sheets lo convierte en fecha
+            if (comoFecha) {
+                mes = MESES[comoFecha[1] - 1] || '';
+                anio = comoFecha[2];
+            } else {
+                let palabra = (texto.match(/[A-ZÁÉÍÓÚÑ]+/) || [''])[0].replace('SETIEMBRE', 'SEPTIEMBRE');
+                mes = MESES.find(m => palabra.length >= 3 && m.startsWith(palabra)) || '';
+                anio = (texto.match(/\b\d{4}\b/) || [''])[0];
+            }
+            if (!mes) mes = texto.replace(/\b\d{4}\b/, '').trim();
+
+            if (!anio) {
+                for (let f of fechas) {
+                    let fecha = parseCustomDate(f);
+                    if (!fecha || isNaN(fecha) || fecha.getFullYear() < 2000) continue;
+                    let a = fecha.getFullYear();
+                    let i = MESES.indexOf(mes);
+                    // Un registro de DICIEMBRE con fecha de enero pertenece al año anterior, y viceversa
+                    if (i !== -1 && i - fecha.getMonth() > 6) a--;
+                    if (i !== -1 && fecha.getMonth() - i > 6) a++;
+                    anio = String(a);
+                    break;
+                }
+            }
+            return { mes, anio };
+        }
+
+        // Columna G (CONCEPTO) de la hoja de errores. Es informativa: no interviene en el % Calidad
+        const CONCEPTOS = ['DIRECTO', 'INDIRECTO', 'SIN CLASIFICAR'];
+        function normalizarConcepto(valor) {
+            let c = String(valor || '').toUpperCase().trim();
+            if (c === 'DIRECTO' || c === 'DIRECTOS') return 'DIRECTO';
+            if (c === 'INDIRECTO' || c === 'INDIRECTOS') return 'INDIRECTO';
+            return 'SIN CLASIFICAR';
         }
 
         function evaluarCumplimiento(fechaMetaStr, fechaCausaStr) {
@@ -431,13 +513,18 @@
         }
 
         function inicializarChoicesJS() {
-            mesChoices = new Choices('#filtro-mes', { removeItemButton: true, placeholderValue: 'Todos', searchEnabled: true });
+            anioChoices = new Choices('#filtro-anio', { removeItemButton: true, placeholderValue: 'Todos', searchEnabled: true, shouldSort: false });
+            mesChoices = new Choices('#filtro-mes', { removeItemButton: true, placeholderValue: 'Todos', searchEnabled: true, shouldSort: false });
             corteChoices = new Choices('#filtro-corte', { removeItemButton: true, placeholderValue: 'Todos', searchEnabled: true });
             respChoices = new Choices('#filtro-responsable', { removeItemButton: true, placeholderValue: 'Todos', searchEnabled: true });
 
+            conceptoChoices = new Choices('#filtro-concepto', { removeItemButton: true, placeholderValue: 'Todos', searchEnabled: true, shouldSort: false });
+
+            document.getElementById('filtro-anio').addEventListener('change', aplicarFiltros);
             document.getElementById('filtro-mes').addEventListener('change', aplicarFiltros);
             document.getElementById('filtro-corte').addEventListener('change', aplicarFiltros);
             document.getElementById('filtro-responsable').addEventListener('change', aplicarFiltros);
+            document.getElementById('filtro-concepto').addEventListener('change', aplicarFiltros);
         }
 
         function procesarDatos(data) {
@@ -446,6 +533,10 @@
                 for (let key in row) objLimpiado[key.trim()] = row[key];
                 
                 objLimpiado['CANTIDAD FACTURAS'] = parseInt(objLimpiado['CANTIDAD FACTURAS']) || 0;
+                let periodo = obtenerPeriodo(objLimpiado['MES'], [objLimpiado['FECHA META'], objLimpiado['FECHA CAUSACION'], objLimpiado['FECHA RADICACION']]);
+                objLimpiado['MES'] = periodo.mes;
+                objLimpiado['AÑO'] = periodo.anio || SIN_ANIO;
+                objLimpiado['PERIODO'] = `${periodo.mes} ${objLimpiado['AÑO']}`; // permite buscar "DICIEMBRE 2026"
                 objLimpiado['Cumplio'] = evaluarCumplimiento(objLimpiado['FECHA META'], objLimpiado['FECHA CAUSACION']);
                 return objLimpiado;
             }).filter(d => d['RESPONSABLE CAUSACION']); 
@@ -461,6 +552,11 @@
                 
                 objLimpiado['CANTIDAD ERROR'] = parseInt(objLimpiado['CANTIDAD ERROR']) || 0;
                 objLimpiado['TIPOLOGIA'] = (objLimpiado['TIPOLOGIA'] || '').toUpperCase().trim();
+                let periodo = obtenerPeriodo(objLimpiado['MES'], [objLimpiado['FECHA ERROR']]);
+                objLimpiado['MES'] = periodo.mes;
+                objLimpiado['AÑO'] = periodo.anio || SIN_ANIO;
+                objLimpiado['PERIODO'] = `${periodo.mes} ${objLimpiado['AÑO']}`; // permite buscar "DICIEMBRE 2026"
+                objLimpiado['CONCEPTO'] = normalizarConcepto(objLimpiado['CONCEPTO']);
                 return objLimpiado;
             }).filter(d => d['RESPONSABLE CAUSACION']);
 
@@ -471,16 +567,28 @@
         function procesarDatosDias(data) {
             diasCompensatoriosMap = {};
             data.forEach(row => {
-                let mes = (row['MES'] || row['Mes'] || '').toString().trim().toUpperCase();
+                let { mes, anio } = obtenerPeriodo(row['MES'] || row['Mes']);
                 let resp = (row['RESPONSABLE CAUSACION'] || row['Responsable'] || row['RESPONSABLE'] || '').toString().trim().toUpperCase();
-                let diasOff = parseInt(row['DÍAS COMPENSATORIOS'] || row['DIAS COMPENSATORIOS'] || row['DIAS COMPENSADOS'] || row['DÍAS COMPENSADOS'] || row['DÍAS LABORADOS'] || 0) || 0;
+                let diasOff = parseFloat(String(row['DÍAS COMPENSATORIOS'] || row['DIAS COMPENSATORIOS'] || row['DIAS COMPENSADOS'] || row['DÍAS COMPENSADOS'] || row['DÍAS LABORADOS'] || 0).replace(',', '.')) || 0;
                 
                 if (mes && resp) {
-                    if(!diasCompensatoriosMap[mes]) diasCompensatoriosMap[mes] = {};
-                    diasCompensatoriosMap[mes][resp] = Math.max(diasCompensatoriosMap[mes][resp] || 0, diasOff);
+                    let clave = `${mes}|${anio}`; // anio queda vacío si la hoja no lo trae
+                    if(!diasCompensatoriosMap[clave]) diasCompensatoriosMap[clave] = {};
+                    diasCompensatoriosMap[clave][resp] = Math.max(diasCompensatoriosMap[clave][resp] || 0, diasOff);
                 }
             });
             aplicarFiltros();
+        }
+
+        // Días OFF del mes y año. Una fila sin año en la hoja de días se asigna al primer año que tenga ese mes en causación.
+        function obtenerDiasOff(mes, anio, resp) {
+            let conAnio = diasCompensatoriosMap[`${mes}|${anio}`];
+            if (conAnio && conAnio[resp] !== undefined) return conAnio[resp];
+
+            let sinAnio = diasCompensatoriosMap[`${mes}|`];
+            if (!sinAnio || !sinAnio[resp]) return 0;
+            let primerAnio = datosGlobales.filter(d => d['MES'] === mes).map(d => d['AÑO']).sort()[0];
+            return anio === primerAnio ? sinAnio[resp] : 0;
         }
 
         function actualizarFiltrosUI() {
@@ -488,39 +596,50 @@
             let todosResp = [...datosGlobales.map(d=>d['RESPONSABLE CAUSACION']), ...datosErroresGlobales.map(d=>d['RESPONSABLE CAUSACION'])].filter(Boolean);
             let todosCortes = datosGlobales.map(d => d['CORTE']).filter(Boolean);
 
-            const meses = [...new Set(todosMeses)].sort();
+            const meses = [...new Set(todosMeses)].sort((a, b) => compararPeriodo({ mes: a, anio: '' }, { mes: b, anio: '' }));
+            const anios = [...new Set([...datosGlobales, ...datosErroresGlobales].map(d => d['AÑO']))].sort();
             const responsables = [...new Set(todosResp)].sort();
             const cortes = [...new Set(todosCortes)].sort();
             
+            let currAnio = anioChoices.getValue(true);
             let currMes = mesChoices.getValue(true);
             let currCorte = corteChoices.getValue(true);
             let currResp = respChoices.getValue(true);
+            let currConcepto = conceptoChoices.getValue(true);
+            const conceptos = CONCEPTOS.filter(c => datosErroresGlobales.some(d => d['CONCEPTO'] === c));
 
+            anioChoices.setChoices(anios.map(t => ({ value: t, label: t, selected: currAnio.includes(t) })), 'value', 'label', true);
             mesChoices.setChoices(meses.map(t => ({ value: t, label: String(t), selected: currMes.includes(t) })), 'value', 'label', true);
             corteChoices.setChoices(cortes.map(t => ({ value: t, label: String(t), selected: currCorte.includes(t) })), 'value', 'label', true);
             respChoices.setChoices(responsables.map(t => ({ value: t, label: String(t), selected: currResp.includes(t) })), 'value', 'label', true);
+            conceptoChoices.setChoices(conceptos.map(t => ({ value: t, label: t, selected: currConcepto.includes(t) })), 'value', 'label', true);
         }
 
         function aplicarFiltros() {
+            const selAnio = anioChoices.getValue(true);
             const selMes = mesChoices.getValue(true);
             const selCorte = corteChoices.getValue(true);
             const selResp = respChoices.getValue(true);
+            const selConcepto = conceptoChoices.getValue(true);
             const txt = document.getElementById('filtro-texto').value.toLowerCase();
 
             datosFiltradosActuales = datosGlobales.filter(d => {
+                let mAnio = selAnio.length === 0 || selAnio.includes(d['AÑO']);
                 let mMes = selMes.length === 0 || selMes.includes(String(d['MES']));
                 let mCorte = selCorte.length === 0 || selCorte.includes(String(d['CORTE']));
                 let mResp = selResp.length === 0 || selResp.includes(String(d['RESPONSABLE CAUSACION']));
                 let mTexto = txt === '' || Object.values(d).join(" ").toLowerCase().includes(txt);
-                return mMes && mCorte && mResp && mTexto;
+                return mAnio && mMes && mCorte && mResp && mTexto;
             });
             
-            datosErroresFiltrados = datosErroresGlobales.filter(d => {
+            datosErroresCalidad = datosErroresGlobales.filter(d => {
+                let mAnio = selAnio.length === 0 || selAnio.includes(d['AÑO']);
                 let mMes = selMes.length === 0 || selMes.includes(String(d['MES']));
                 let mResp = selResp.length === 0 || selResp.includes(String(d['RESPONSABLE CAUSACION']));
                 let mTexto = txt === '' || Object.values(d).join(" ").toLowerCase().includes(txt);
-                return mMes && mResp && mTexto;
+                return mAnio && mMes && mResp && mTexto;
             });
+            datosErroresFiltrados = datosErroresCalidad.filter(d => selConcepto.length === 0 || selConcepto.includes(d['CONCEPTO']));
             
             actualizarDashboard();
             generarTablaCruzada();
@@ -532,9 +651,11 @@
         }
 
         function resetFilters() {
+            anioChoices.removeActiveItems();
             mesChoices.removeActiveItems();
             corteChoices.removeActiveItems();
             respChoices.removeActiveItems();
+            conceptoChoices.removeActiveItems();
             document.getElementById('filtro-texto').value = '';
             aplicarFiltros();
         }
@@ -545,6 +666,7 @@
             let totalSub = 0;
             let totalNoSub = 0;
             let motivosCount = {};
+            let conceptoCount = { 'DIRECTO': 0, 'INDIRECTO': 0, 'SIN CLASIFICAR': 0 };
 
             datosErroresFiltrados.forEach(d => {
                 let cant = d['CANTIDAD ERROR'] || 0;
@@ -552,6 +674,7 @@
                 let tipologia = d['TIPOLOGIA'] || '';
                 
                 totalErrores += cant;
+                conceptoCount[d['CONCEPTO']] += cant;
                 
                 if(tipologia === 'NO SUBSANABLE') {
                     totalNoSub += cant;
@@ -565,17 +688,22 @@
             document.getElementById('kpi-err-total').innerText = totalErrores;
             document.getElementById('kpi-err-sub').innerText = totalSub;
             document.getElementById('kpi-err-nosub').innerText = totalNoSub;
+            document.getElementById('kpi-err-directos').innerText = conceptoCount['DIRECTO'];
+            document.getElementById('kpi-err-indirectos').innerText = conceptoCount['INDIRECTO'];
+            document.getElementById('kpi-err-sinclasificar').innerText = conceptoCount['SIN CLASIFICAR'];
             document.getElementById('kpi-err-tipos').innerText = Object.keys(motivosCount).length;
 
             let topMotivo = Object.keys(motivosCount).sort((a,b) => motivosCount[b] - motivosCount[a])[0] || '-';
             document.getElementById('kpi-err-motivo').innerText = topMotivo;
 
+            // Esta tabla no usa el filtro de Concepto, para que el % Calidad siempre cuente todos los errores
             let sumRespMes = {};
-            datosErroresFiltrados.forEach(d => {
-                let key = `${d['RESPONSABLE CAUSACION'] || 'N/A'}|${d['MES'] || 'N/A'}`;
-                if(!sumRespMes[key]) sumRespMes[key] = { sub: 0, noSub: 0 };
+            datosErroresCalidad.forEach(d => {
+                let key = `${d['RESPONSABLE CAUSACION'] || 'N/A'}|${d['MES'] || 'N/A'}|${d['AÑO']}`;
+                if(!sumRespMes[key]) sumRespMes[key] = { sub: 0, noSub: 0, 'DIRECTO': 0, 'INDIRECTO': 0, 'SIN CLASIFICAR': 0 };
                 
                 let cant = d['CANTIDAD ERROR'] || 0;
+                sumRespMes[key][d['CONCEPTO']] += cant;
                 if(d['TIPOLOGIA'] === 'NO SUBSANABLE') {
                     sumRespMes[key].noSub += cant;
                 } else {
@@ -594,8 +722,8 @@
                 else if (sub >= 16 && sub <= 20) pct = 50;
                 else pct = 0; 
 
-                return { resp: parts[0], mes: parts[1], sub, noSub, pct };
-            }).sort((a,b) => a.resp.localeCompare(b.resp) || a.mes.localeCompare(b.mes));
+                return { resp: parts[0], mes: parts[1], anio: parts[2], sub, noSub, pct, conceptos: sumRespMes[k] };
+            }).sort((a,b) => a.resp.localeCompare(b.resp) || compararPeriodo(a, b));
 
             let tbodyResp = "";
             arrRespMes.forEach(r => {
@@ -603,12 +731,14 @@
                 tbodyResp += `<tr>
                     <td><strong>${r.resp}</strong></td>
                     <td>${r.mes}</td>
+                    <td>${r.anio}</td>
                     <td><span style="color:#64748B; font-weight:bold;">${r.sub}</span></td>
                     <td><span style="color:#EF4444; font-weight:bold;">${r.noSub}</span></td>
                     <td><strong style="color:${colorPct}; font-size:1rem;">${r.pct}%</strong></td>
+                    ${CONCEPTOS.map(c => `<td>${r.conceptos[c]}</td>`).join('')}
                 </tr>`;
             });
-            document.getElementById('tbody-err-resp').innerHTML = tbodyResp || "<tr><td colspan='5'>No hay registros.</td></tr>";
+            document.getElementById('tbody-err-resp').innerHTML = tbodyResp || "<tr><td colspan='9'>No hay registros.</td></tr>";
 
             let arrMotivos = Object.keys(motivosCount).map(k => ({ motivo: k, cant: motivosCount[k] })).sort((a,b) => b.cant - a.cant);
             let tbodyMotivo = "";
@@ -621,9 +751,7 @@
             let erroresOrdenados = [...datosErroresFiltrados].sort((a,b) => {
                 let rA = a['RESPONSABLE CAUSACION'] || '';
                 let rB = b['RESPONSABLE CAUSACION'] || '';
-                let mA = a['MES'] || '';
-                let mB = b['MES'] || '';
-                return rA.localeCompare(rB) || mA.localeCompare(mB);
+                return rA.localeCompare(rB) || compararPeriodo({ mes: a['MES'], anio: a['AÑO'] }, { mes: b['MES'], anio: b['AÑO'] });
             });
 
             erroresOrdenados.slice(0, 150).forEach(d => {
@@ -635,13 +763,15 @@
                 tbodyMaestraErr += `<tr>
                     <td>${d['FECHA ERROR'] || ''}</td>
                     <td>${d['MES'] || ''}</td>
+                    <td>${d['AÑO']}</td>
                     <td>${d['RESPONSABLE CAUSACION'] || ''}</td>
                     <td>${d['MOTIVO'] || ''}</td>
                     <td>${tipoBadge}</td>
+                    <td>${d['CONCEPTO']}</td>
                     <td><strong>${d['CANTIDAD ERROR']}</strong></td>
                 </tr>`;
             });
-            document.getElementById('tbody-err-maestra').innerHTML = tbodyMaestraErr || "<tr><td colspan='6'>No hay datos.</td></tr>";
+            document.getElementById('tbody-err-maestra').innerHTML = tbodyMaestraErr || "<tr><td colspan='8'>No hay datos.</td></tr>";
         }
 
 
@@ -694,48 +824,48 @@
         // --- LÓGICA DE PRODUCTIVIDAD EXTRA CON CRUCE DE DÍAS ---
         function generarProductividadExtra() {
             let statsPorMesYPersona = {};
+
+            // Los días OFF son de todo el mes, así que el cálculo y la línea base usan el mes completo.
+            // Los filtros solo deciden qué filas (mes + responsable) se muestran.
+            const clavePeriodo = d => `${d['MES'] || 'N/A'}|${d['AÑO']}`;
+            const claveFila = (periodo, resp) => `${periodo}|${resp}`;
+            const filasVisibles = new Set(datosFiltradosActuales.map(d => claveFila(clavePeriodo(d), d['RESPONSABLE CAUSACION'] || 'N/A')));
             
-            datosFiltradosActuales.forEach(d => {
-                let mes = d['MES'] || 'N/A';
+            datosGlobales.forEach(d => {
+                let periodo = clavePeriodo(d);
                 let resp = d['RESPONSABLE CAUSACION'] || 'N/A';
                 let facturas = d['CANTIDAD FACTURAS'] || 0;
                 
-                if(!statsPorMesYPersona[mes]) statsPorMesYPersona[mes] = {};
-                if(!statsPorMesYPersona[mes][resp]) statsPorMesYPersona[mes][resp] = { total: 0 };
+                if(!statsPorMesYPersona[periodo]) statsPorMesYPersona[periodo] = {};
+                if(!statsPorMesYPersona[periodo][resp]) statsPorMesYPersona[periodo][resp] = { total: 0 };
                 
-                statsPorMesYPersona[mes][resp].total += facturas;
+                statsPorMesYPersona[periodo][resp].total += facturas;
             });
 
             let arrayProductividad = [];
 
-            for(let mes in statsPorMesYPersona) {
-                let personas = statsPorMesYPersona[mes];
+            for(let periodo in statsPorMesYPersona) {
+                let personas = statsPorMesYPersona[periodo];
+                let [mes, anio] = periodo.split('|');
                 let proyecciones = [];
-                let mesKey = String(mes).trim().toUpperCase();
                 
                 for(let resp in personas) {
                     let totalFacturas = personas[resp].total;
                     let respKey = String(resp).trim().toUpperCase();
                     
-                    let diasOff = 0;
-                    if(diasCompensatoriosMap[mesKey] && diasCompensatoriosMap[mesKey][respKey]) {
-                        diasOff = diasCompensatoriosMap[mesKey][respKey];
-                    }
+                    let diasOff = obtenerDiasOff(mes, anio, respKey);
 
-                    let diasReales = 30 - diasOff;
-                    if(diasReales < 1) diasReales = 1; 
+                    let totalProyectado = totalFacturas + (diasOff * FACTURAS_POR_DIA_OFF);
                     
-                    let promedioDiario = totalFacturas / diasReales;
-                    let proyeccion30 = promedioDiario * 30;
-                    
-                    personas[resp].proyeccion = proyeccion30;
+                    personas[resp].proyeccion = totalProyectado;
                     personas[resp].diasOff = diasOff;
-                    proyecciones.push(proyeccion30);
+                    proyecciones.push(totalProyectado);
                 }
                 
                 let minBase = Math.min(...proyecciones); 
 
                 for(let resp in personas) {
+                    if(!filasVisibles.has(claveFila(periodo, resp))) continue;
                     let p = personas[resp];
                     let extras = p.proyeccion - minBase;
                     
@@ -748,6 +878,7 @@
                     
                     arrayProductividad.push({
                         mes: mes,
+                        anio: anio,
                         resp: resp,
                         reales: p.total,
                         diasOff: p.diasOff,
@@ -768,6 +899,7 @@
 
                 tbodyProd += `<tr>
                     <td>${d.mes}</td>
+                    <td>${d.anio}</td>
                     <td><strong>${d.resp}</strong></td>
                     <td>${d.reales}</td>
                     <td><span style="color:#94A3B8; font-weight:bold;">${d.diasOff > 0 ? d.diasOff : '-'}</span></td>
@@ -776,7 +908,7 @@
                     <td>${badgePct}</td>
                 </tr>`;
             });
-            document.getElementById('tbody-productividad').innerHTML = tbodyProd || "<tr><td colspan='7'>No hay datos.</td></tr>";
+            document.getElementById('tbody-productividad').innerHTML = tbodyProd || "<tr><td colspan='8'>No hay datos.</td></tr>";
 
             const ctxProd = document.getElementById('chartProductividad').getContext('2d');
             if(chartProductividadInstancia) chartProductividadInstancia.destroy();
@@ -786,7 +918,7 @@
             chartProductividadInstancia = new Chart(ctxProd, {
                 type: 'bar',
                 data: {
-                    labels: chartData.map(d => d.resp + ' (' + d.mes + ')'),
+                    labels: chartData.map(d => d.resp + ' (' + d.mes + ' ' + d.anio + ')'),
                     datasets: [{
                         label: '% Productividad Extra',
                         data: chartData.map(d => d.pct.toFixed(1)),
@@ -851,11 +983,12 @@
 
             datosFiltradosActuales.forEach(d => {
                 let mes = d['MES'] || 'N/A';
+                let anio = d['AÑO'];
                 let corte = d['CORTE'] || 'N/A';
                 let resp = d['RESPONSABLE CAUSACION'] || 'N/A';
                 
-                let key = `${mes}|${corte}|${resp}`;
-                if (!resumen[key]) resumen[key] = { mes, corte, resp, totalRegistros: 0, cumplen: 0, facturas: 0 };
+                let key = `${mes}|${anio}|${corte}|${resp}`;
+                if (!resumen[key]) resumen[key] = { mes, anio, corte, resp, totalRegistros: 0, cumplen: 0, facturas: 0 };
                 
                 resumen[key].totalRegistros++;
                 if (d['Cumplio']) resumen[key].cumplen++;
@@ -864,7 +997,7 @@
 
             let arrResumen = Object.values(resumen).sort((a,b) => 
                 a.resp.localeCompare(b.resp) || 
-                a.mes.localeCompare(b.mes) || 
+                compararPeriodo(a, b) || 
                 a.corte.localeCompare(b.corte) 
             );
             
@@ -875,6 +1008,7 @@
                 
                 tbody += `<tr>
                     <td>${r.mes}</td>
+                    <td>${r.anio}</td>
                     <td>${r.corte}</td>
                     <td>${r.resp}</td>
                     <td><strong>${r.facturas}</strong></td>
@@ -885,7 +1019,7 @@
                 </tr>`;
             });
 
-            document.getElementById('tbody-resumen').innerHTML = tbody || "<tr><td colspan='8'>No hay datos.</td></tr>";
+            document.getElementById('tbody-resumen').innerHTML = tbody || "<tr><td colspan='9'>No hay datos.</td></tr>";
         }
 
         function generarTablaDetalle() {
@@ -900,6 +1034,7 @@
 
                 tbody += `<tr>
                     <td>${d['MES'] || ''}</td>
+                    <td>${d['AÑO']}</td>
                     <td>${d['CORTE'] || ''}</td>
                     <td>${d['AREA'] || ''}</td>
                     <td>${d['RESPONSABLE CAUSACION'] || ''}</td>
@@ -909,12 +1044,13 @@
                     <td>${spanEstado}</td>
                 </tr>`;
             }
-            document.getElementById('tbody-maestra').innerHTML = tbody || "<tr><td colspan='8'>No hay datos con los filtros actuales.</td></tr>";
+            document.getElementById('tbody-maestra').innerHTML = tbody || "<tr><td colspan='9'>No hay datos con los filtros actuales.</td></tr>";
         }
 
         function exportarExcel() {
             let datosLimpios = datosFiltradosActuales.map(d => ({
                 "Mes": d['MES'], 
+                "Año": d['AÑO'], 
                 "Corte": d['CORTE'], 
                 "Área": d['AREA'],
                 "Responsable Causación": d['RESPONSABLE CAUSACION'],
