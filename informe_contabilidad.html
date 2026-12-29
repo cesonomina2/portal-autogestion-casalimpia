@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Informe Gestión Área Contabilidad</title>
+
+    <!-- TAMAÑO DE LA PÁGINA: cambia solo este número. 1 = 100%, 0.75 = 75%, 0.9 = 90% -->
+    <style>
+        :root { --escala-pagina: 0.75; }
+        @media (max-width: 768px) { :root { --escala-pagina: 1; } } /* en celular se mantiene al 100% */
+    </style>
     
     <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -28,7 +34,7 @@
         }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { font-family: 'Roboto', sans-serif; background-color: var(--color-gris-bg); color: var(--color-texto); }
+        body { font-family: 'Roboto', sans-serif; background-color: var(--color-gris-bg); color: var(--color-texto); zoom: var(--escala-pagina); }
 
         /* HEADER */
         header { background-color: var(--color-blanco); padding: 15px 5%; display: flex; justify-content: space-between; align-items: center; box-shadow: var(--sombra); border-bottom: 4px solid var(--color-azul-logo); flex-wrap: wrap; gap: 15px; position: sticky; top: 0; z-index: 100; }
@@ -46,7 +52,7 @@
         .tab-btn.active { color: var(--color-azul-logo); border-bottom: 3px solid var(--color-azul-logo); }
         .tab-content { display: none; padding: 20px 0; }
         .tab-content.active { display: flex; flex-direction: column; gap: 20px; }
-        .container { max-width: 1600px; margin: 0 auto; padding: 0 15px; display: flex; flex-direction: column; gap: 20px; }
+        .container { width: 100%; max-width: calc(1600px / var(--escala-pagina)); margin: 0 auto; padding: 0 15px; display: flex; flex-direction: column; gap: 20px; }
 
         /* CARGA MANUAL */
         #zona-carga-manual { background-color: #FEF3C7; border: 1px dashed #D97706; color: #92400E; padding: 15px; border-radius: 8px; text-align: center; display: none; flex-direction: column; align-items: center; gap: 10px; margin-top: 20px;}
@@ -119,7 +125,8 @@
         .badge-subsanable { color: #166534; background-color: #DCFCE7; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.8rem; border: 1px solid #86EFAC;}
         .badge-verde { color: #166534; background-color: #DCFCE7; padding: 4px 8px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; }
 
-        .chart-container { position: relative; height: 320px; width: 100%; }
+        /* El gráfico anula el zoom y se dibuja ya a su tamaño final, para que salga nítido y el cursor coincida con las barras */
+        .chart-container { position: relative; zoom: calc(1 / var(--escala-pagina)); height: calc(320px * var(--escala-pagina)); width: 100%; }
         .grid-productividad { display: grid; grid-template-columns: 30% minmax(0, 1fr); gap: 20px; }
 
         .grid-errores { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 20px; }
@@ -991,6 +998,8 @@
             
             let chartData = arrayProductividad.slice(0, 10);
             
+            const escala = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--escala-pagina')) || 1;
+            Chart.defaults.font.size = 12 * escala;
             chartProductividadInstancia = new Chart(ctxProd, {
                 type: 'bar',
                 data: {
