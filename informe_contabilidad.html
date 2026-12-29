@@ -132,10 +132,11 @@
         .err-anillo text { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 8.5px; fill: #1E293B; }
         .err-total { font-size: 0.85rem; color: #64748B; }
         .err-total strong { font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 800; color: #1E293B; margin-right: 4px; }
-        .err-barra { display: flex; gap: 2px; height: 16px; margin: 6px 0 8px; }
-        .err-barra div { border-radius: 4px; min-width: 4px; }
-        .err-datos { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; color: #64748B; }
-        .err-datos strong { color: var(--color-texto); }
+        .err-barra { display: grid; grid-template-columns: 96px minmax(0, 1fr) 30px; gap: 8px; align-items: center; font-size: 0.78rem; color: #64748B; margin-top: 5px; }
+        .err-barra strong { color: var(--color-texto); text-align: right; font-size: 0.85rem; }
+        .err-barra-fondo { height: 12px; background: #E2E8F0; border-radius: 4px; overflow: hidden; }
+        .err-barra-fondo div { height: 100%; border-radius: 4px; }
+        .err-divisor { border-top: 1px solid #CBD5E1; margin-top: 7px; padding-top: 2px; }
         .err-punto { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
         .err-meses { display: flex; gap: 14px; overflow-x: auto; }
         .err-anio { flex: 1 0 auto; }
@@ -354,8 +355,6 @@
                     <h3 style="font-family: 'Outfit'; margin-bottom: 15px; color: var(--color-texto);">Errores y Calidad por Responsable</h3>
                     <div id="dashboard-err-resp" class="err-lista"></div>
                     <div class="err-leyenda">
-                        <span><i class="err-punto" style="background:#0085CA"></i>Directos</span>
-                        <span><i class="err-punto" style="background:#475569"></i>Indirectos</span>
                         <span><strong>Calidad del mes:</strong></span>
                         <span><i class="err-punto" style="background:#8DC63F"></i>100% (hasta 15 errores)</span>
                         <span><i class="err-punto" style="background:#F59E0B"></i>50% (16 a 20)</span>
@@ -772,7 +771,7 @@
 
         // Una fila por persona: anillo de calidad, barra directos/indirectos y mini gráfico por mes
         function generarDashboardErrores(arrRespMes) {
-            const COLOR_CONCEPTO = { 'DIRECTO': '#0085CA', 'INDIRECTO': '#475569', 'SIN CLASIFICAR': '#CBD5E1' };
+            const COLOR_CONCEPTO = { 'DIRECTO': '#0085CA', 'INDIRECTO': '#475569', 'SIN CLASIFICAR': '#94A3B8' };
             const NOMBRE_CONCEPTO = { 'DIRECTO': 'Directos', 'INDIRECTO': 'Indirectos', 'SIN CLASIFICAR': 'Sin clasificar' };
             const colorCalidad = pct => pct >= 90 ? '#8DC63F' : (pct >= 50 ? '#F59E0B' : '#EF4444');
 
@@ -805,10 +804,14 @@
             let html = lista.map(p => {
                 let calidadTxt = Number(p.calidad.toFixed(1)) + '%';
 
-                let barra = CONCEPTOS.filter(c => p.conceptos[c] > 0).map(c =>
-                    `<div style="width:${p.conceptos[c] / maxTotal * 100}%; background:${COLOR_CONCEPTO[c]};" title="${NOMBRE_CONCEPTO[c]}: ${p.conceptos[c]}"></div>`).join('');
-                let conceptos = CONCEPTOS.filter(c => c !== 'SIN CLASIFICAR' || p.conceptos[c] > 0).map(c =>
-                    `<span><i class="err-punto" style="background:${COLOR_CONCEPTO[c]}"></i>${NOMBRE_CONCEPTO[c]} <strong>${p.conceptos[c]}</strong></span>`).join('');
+                // Todas las barras comparten escala: el total de la persona con más errores
+                const barra = (nombre, cant, color) => `<div class="err-barra" title="${nombre}: ${cant}">
+                            <span>${nombre}</span>
+                            <div class="err-barra-fondo"><div style="width:${cant / maxTotal * 100}%; background:${color};"></div></div>
+                            <strong>${cant}</strong>
+                        </div>`;
+                // "Sin clasificar" solo aparece si hay errores sin Concepto
+                let barrasConcepto = CONCEPTOS.filter(c => c !== 'SIN CLASIFICAR' || p.conceptos[c] > 0).map(c => barra(NOMBRE_CONCEPTO[c], p.conceptos[c], COLOR_CONCEPTO[c])).join('');
 
                 let grafico = anios.map(anio => {
                     let barras = ejeMeses.filter(m => m.anio === anio).map(m => {
@@ -835,9 +838,11 @@
                     </div>
                     <div>
                         <div class="err-total"><strong>${p.total}</strong>errores</div>
-                        <div class="err-barra">${barra}</div>
-                        <div class="err-datos">${conceptos}</div>
-                        <div class="err-datos" style="margin-top: 4px;"><span>Subsanables <strong>${p.sub}</strong></span><span>No subsanables <strong>${p.noSub}</strong></span></div>
+                        ${barrasConcepto}
+                        <div class="err-divisor">
+                            ${barra('Subsanables', p.sub, '#8DC63F')}
+                            ${barra('No subsanables', p.noSub, '#EF4444')}
+                        </div>
                     </div>
                     <div class="err-meses">${grafico}</div>
                 </div>`;
