@@ -122,9 +122,30 @@
         .chart-container { position: relative; height: 320px; width: 100%; }
         .grid-productividad { display: grid; grid-template-columns: 30% minmax(0, 1fr); gap: 20px; }
 
-        .grid-errores { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-        #tabla-err-resp th, #tabla-err-resp td { padding: 12px 10px; }
-        #tabla-err-resp th { white-space: normal; }
+        .grid-errores { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr); gap: 20px; }
+
+        /* TABLERO DE ERRORES POR PERSONA */
+        .err-lista { display: flex; flex-direction: column; gap: 12px; }
+        .err-fila { display: grid; grid-template-columns: 200px minmax(0, 1fr) minmax(0, 1.1fr); gap: 22px; align-items: center; padding: 14px 16px; border: var(--borde); border-radius: 8px; background: #F8FAFC; }
+        .err-persona { display: flex; align-items: center; gap: 12px; font-family: 'Outfit', sans-serif; font-weight: 700; color: var(--color-azul-logo); }
+        .err-anillo { width: 76px; height: 76px; flex-shrink: 0; }
+        .err-anillo text { font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 8.5px; fill: #1E293B; }
+        .err-total { font-size: 0.85rem; color: #64748B; }
+        .err-total strong { font-family: 'Outfit', sans-serif; font-size: 1.5rem; font-weight: 800; color: #1E293B; margin-right: 4px; }
+        .err-barra { display: flex; gap: 2px; height: 16px; margin: 6px 0 8px; }
+        .err-barra div { border-radius: 4px; min-width: 4px; }
+        .err-datos { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 0.8rem; color: #64748B; }
+        .err-datos strong { color: var(--color-texto); }
+        .err-punto { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; }
+        .err-meses { display: flex; gap: 14px; overflow-x: auto; }
+        .err-anio { flex: 1 0 auto; }
+        .err-anio-barras { display: flex; gap: 6px; }
+        .err-anio-titulo { text-align: center; font-size: 0.72rem; font-weight: 700; color: #475569; border-top: 1px solid #CBD5E1; margin-top: 4px; padding-top: 3px; }
+        .err-mes { flex: 1 0 28px; text-align: center; font-size: 0.7rem; color: #64748B; }
+        .err-mes-area { height: 74px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid #CBD5E1; margin-bottom: 4px; }
+        .err-mes-area strong { font-size: 0.78rem; color: var(--color-texto); margin-bottom: 2px; }
+        .err-mes-area div { width: 20px; border-radius: 4px 4px 0 0; }
+        .err-leyenda { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 14px; font-size: 0.78rem; color: #64748B; }
 
         @media (max-width: 1250px) {
             .grid-errores { grid-template-columns: minmax(0, 1fr); }
@@ -135,6 +156,7 @@
         }
 
         @media (max-width: 768px) {
+            .err-fila { grid-template-columns: minmax(0, 1fr); }
             .filtros-banner { flex-direction: column; align-items: stretch; }
             .btn-limpiar { align-self: stretch; }
         }
@@ -322,28 +344,23 @@
 
             <div class="kpis-grid">
                 <div class="kpi-card total"><div class="kpi-title">Errores Directos</div><div class="kpi-value" id="kpi-err-directos">0</div></div>
-                <div class="kpi-card porcentaje"><div class="kpi-title">Errores Indirectos</div><div class="kpi-value" id="kpi-err-indirectos">0</div></div>
-                <div class="kpi-card errores-motivos"><div class="kpi-title">Sin Clasificar</div><div class="kpi-value" id="kpi-err-sinclasificar">0</div></div>
+                <div class="kpi-card" style="background-color: #475569;"><div class="kpi-title">Errores Indirectos</div><div class="kpi-value" id="kpi-err-indirectos">0</div></div>
+                <div class="kpi-card" style="background-color: #94A3B8;"><div class="kpi-title">Sin Clasificar</div><div class="kpi-value" id="kpi-err-sinclasificar">0</div></div>
             </div>
 
             <div class="grid-errores">
                 
                 <div class="panel">
-                    <h3 style="font-family: 'Outfit'; margin-bottom: 15px; color: var(--color-texto);">Errores por Responsable y Calidad del Mes</h3>
-                    <div class="table-responsive">
-                        <table id="tabla-err-resp" class="tabla-corta">
-                            <thead>
-                                <tr>
-                                    <th>Responsable Causación</th>
-                                    <th>Mes</th>
-                                    <th>Año</th>
-                                    <th>Subsanables</th>
-                                    <th>No Subsanables</th>
-                                    <th>% Calidad</th>
-                                </tr>
-                            </thead>
-                            <tbody id="tbody-err-resp"></tbody>
-                        </table>
+                    <h3 style="font-family: 'Outfit'; margin-bottom: 15px; color: var(--color-texto);">Errores y Calidad por Responsable</h3>
+                    <div id="dashboard-err-resp" class="err-lista"></div>
+                    <div class="err-leyenda">
+                        <span><i class="err-punto" style="background:#0085CA"></i>Directos</span>
+                        <span><i class="err-punto" style="background:#475569"></i>Indirectos</span>
+                        <span><strong>Calidad del mes:</strong></span>
+                        <span><i class="err-punto" style="background:#8DC63F"></i>100% (hasta 15 errores)</span>
+                        <span><i class="err-punto" style="background:#F59E0B"></i>50% (16 a 20)</span>
+                        <span><i class="err-punto" style="background:#EF4444"></i>0% (más de 20 o algún no subsanable)</span>
+                        <span>El anillo es el promedio de los meses con errores registrados.</span>
                     </div>
                 </div>
 
@@ -360,25 +377,6 @@
                             <tbody id="tbody-err-motivo"></tbody>
                         </table>
                     </div>
-                </div>
-            </div>
-
-            <div class="panel">
-                <h3 style="font-family: 'Outfit'; margin-bottom: 15px; color: var(--color-texto);">Concepto del Error por Responsable y Mes</h3>
-                <div class="table-responsive">
-                    <table id="tabla-err-concepto" class="tabla-corta">
-                        <thead>
-                            <tr>
-                                <th>Responsable Causación</th>
-                                <th>Mes</th>
-                                <th>Año</th>
-                                <th>Directos</th>
-                                <th>Indirectos</th>
-                                <th>Sin Clasificar</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tbody-err-concepto"></tbody>
-                    </table>
                 </div>
             </div>
 
@@ -735,27 +733,7 @@
                 return { resp: parts[0], mes: parts[1], anio: parts[2], sub, noSub, pct, conceptos: sumRespMes[k] };
             }).sort((a,b) => a.resp.localeCompare(b.resp) || compararPeriodo(a, b));
 
-            let tbodyResp = "";
-            arrRespMes.forEach(r => {
-                let colorPct = r.pct === 100 ? '#166534' : (r.pct === 50 ? '#9A3412' : '#991B1B');
-                tbodyResp += `<tr>
-                    <td><strong>${r.resp}</strong></td>
-                    <td>${r.mes}</td>
-                    <td>${r.anio}</td>
-                    <td><span style="color:#64748B; font-weight:bold;">${r.sub}</span></td>
-                    <td><span style="color:#EF4444; font-weight:bold;">${r.noSub}</span></td>
-                    <td><strong style="color:${colorPct}; font-size:1rem;">${r.pct}%</strong></td>
-                </tr>`;
-            });
-            document.getElementById('tbody-err-resp').innerHTML = tbodyResp || "<tr><td colspan='6'>No hay registros.</td></tr>";
-
-            let tbodyConcepto = arrRespMes.map(r => `<tr>
-                    <td><strong>${r.resp}</strong></td>
-                    <td>${r.mes}</td>
-                    <td>${r.anio}</td>
-                    ${CONCEPTOS.map(c => `<td>${r.conceptos[c]}</td>`).join('')}
-                </tr>`).join('');
-            document.getElementById('tbody-err-concepto').innerHTML = tbodyConcepto || "<tr><td colspan='6'>No hay registros.</td></tr>";
+            generarDashboardErrores(arrRespMes);
 
             let arrMotivos = Object.keys(motivosCount).map(k => ({ motivo: k, cant: motivosCount[k] })).sort((a,b) => b.cant - a.cant);
             let tbodyMotivo = "";
@@ -791,6 +769,82 @@
             document.getElementById('tbody-err-maestra').innerHTML = tbodyMaestraErr || "<tr><td colspan='8'>No hay datos.</td></tr>";
         }
 
+
+        // Una fila por persona: anillo de calidad, barra directos/indirectos y mini gráfico por mes
+        function generarDashboardErrores(arrRespMes) {
+            const COLOR_CONCEPTO = { 'DIRECTO': '#0085CA', 'INDIRECTO': '#475569', 'SIN CLASIFICAR': '#CBD5E1' };
+            const NOMBRE_CONCEPTO = { 'DIRECTO': 'Directos', 'INDIRECTO': 'Indirectos', 'SIN CLASIFICAR': 'Sin clasificar' };
+            const colorCalidad = pct => pct >= 90 ? '#8DC63F' : (pct >= 50 ? '#F59E0B' : '#EF4444');
+
+            let personas = {};
+            let periodos = {};
+            arrRespMes.forEach(r => {
+                if (!personas[r.resp]) personas[r.resp] = { resp: r.resp, meses: {}, sub: 0, noSub: 0, conceptos: { 'DIRECTO': 0, 'INDIRECTO': 0, 'SIN CLASIFICAR': 0 } };
+                let p = personas[r.resp];
+                let clave = `${r.mes}|${r.anio}`;
+                p.meses[clave] = r;
+                p.sub += r.sub;
+                p.noSub += r.noSub;
+                CONCEPTOS.forEach(c => p.conceptos[c] += r.conceptos[c]);
+                periodos[clave] = { clave, mes: r.mes, anio: r.anio };
+            });
+
+            let lista = Object.values(personas);
+            lista.forEach(p => {
+                let calidades = Object.values(p.meses).map(m => m.pct);
+                p.total = p.sub + p.noSub;
+                p.calidad = calidades.reduce((a, b) => a + b, 0) / calidades.length; // promedio de los meses con registros
+            });
+            lista.sort((a, b) => b.calidad - a.calidad || a.total - b.total || a.resp.localeCompare(b.resp));
+
+            let ejeMeses = Object.values(periodos).sort(compararPeriodo);
+            let anios = [...new Set(ejeMeses.map(m => m.anio))];
+            let maxTotal = Math.max(1, ...lista.map(p => p.total));
+            let maxMes = Math.max(1, ...arrRespMes.map(r => r.sub + r.noSub));
+
+            let html = lista.map(p => {
+                let calidadTxt = Number(p.calidad.toFixed(1)) + '%';
+
+                let barra = CONCEPTOS.filter(c => p.conceptos[c] > 0).map(c =>
+                    `<div style="width:${p.conceptos[c] / maxTotal * 100}%; background:${COLOR_CONCEPTO[c]};" title="${NOMBRE_CONCEPTO[c]}: ${p.conceptos[c]}"></div>`).join('');
+                let conceptos = CONCEPTOS.filter(c => c !== 'SIN CLASIFICAR' || p.conceptos[c] > 0).map(c =>
+                    `<span><i class="err-punto" style="background:${COLOR_CONCEPTO[c]}"></i>${NOMBRE_CONCEPTO[c]} <strong>${p.conceptos[c]}</strong></span>`).join('');
+
+                let grafico = anios.map(anio => {
+                    let barras = ejeMeses.filter(m => m.anio === anio).map(m => {
+                        let r = p.meses[m.clave];
+                        let cant = r ? r.sub + r.noSub : 0;
+                        let detalle = r ? `${m.mes} ${m.anio}: ${cant} errores, calidad ${r.pct}%` : `${m.mes} ${m.anio}: sin registros`;
+                        let dibujo = r
+                            ? `<strong>${cant}</strong><div style="height:${Math.max(3, cant / maxMes * 54)}px; background:${colorCalidad(r.pct)};"></div>`
+                            : `<span>–</span>`;
+                        return `<div class="err-mes" title="${detalle}"><div class="err-mes-area">${dibujo}</div>${String(m.mes).slice(0, 3)}</div>`;
+                    }).join('');
+                    let titulo = anios.length > 1 ? `<div class="err-anio-titulo">${anio}</div>` : '';
+                    return `<div class="err-anio"><div class="err-anio-barras">${barras}</div>${titulo}</div>`;
+                }).join('');
+
+                return `<div class="err-fila">
+                    <div class="err-persona">
+                        <svg class="err-anillo" viewBox="0 0 36 36" role="img" aria-label="Calidad ${calidadTxt}">
+                            <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#E2E8F0" stroke-width="3.6"></circle>
+                            <circle cx="18" cy="18" r="15.9155" fill="none" stroke="${colorCalidad(p.calidad)}" stroke-width="3.6" stroke-dasharray="${p.calidad} 100" transform="rotate(-90 18 18)"></circle>
+                            <text x="18" y="21" text-anchor="middle">${calidadTxt}</text>
+                        </svg>
+                        <span>${p.resp}</span>
+                    </div>
+                    <div>
+                        <div class="err-total"><strong>${p.total}</strong>errores</div>
+                        <div class="err-barra">${barra}</div>
+                        <div class="err-datos">${conceptos}</div>
+                        <div class="err-datos" style="margin-top: 4px;"><span>Subsanables <strong>${p.sub}</strong></span><span>No subsanables <strong>${p.noSub}</strong></span></div>
+                    </div>
+                    <div class="err-meses">${grafico}</div>
+                </div>`;
+            }).join('');
+
+            document.getElementById('dashboard-err-resp').innerHTML = html || "<p>No hay registros.</p>";
+        }
 
         // --- SECCIÓN CAUSACIÓN ---
         function actualizarDashboard() {
